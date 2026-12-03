@@ -13,7 +13,6 @@ class ReportData {
   final String title;
   final String category;
   final String description;
-  final String? imagePath;
   final UserModel reporter;
   final bool hasImage;
   final DateTime createdAt;
@@ -29,7 +28,7 @@ class ReportData {
     required this.category,
     required this.description,
     required this.reporter,
-    this.imagePath,
+    this.hasImage = false,
     this.status = ReportStatus.sent,
     this.response,
     this.respondedAt,

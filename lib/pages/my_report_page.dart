@@ -25,7 +25,6 @@ class MyReportPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = context.r;
     final provider = context.watch<ReportProvider>();
-    final reports = provider.filteredReports;
 
     return AppScaffold(
       body: SafeArea(
@@ -70,32 +69,9 @@ class MyReportPage extends StatelessWidget {
                       ),
                       SizedBox(height: r.gap),
                       Expanded(
-                        child: reports.isEmpty
-                            ? _buildEmpty(r, provider.filter)
-                            : ListView.separated(
-                                physics: const BouncingScrollPhysics(),
-                                padding: EdgeInsets.fromLTRB(
-                                  r.pad,
-                                  r.gapS / 2,
-                                  r.pad,
-                                  r.bottom,
-                                ),
-                                itemCount: reports.length,
-                                separatorBuilder: (_, __) =>
-                                    SizedBox(height: r.gap),
-                                itemBuilder: (context, index) {
-                                  final report = reports[index];
-                                  return ReportCard(
-                                    report: report,
-                                    showReporter: isAdmin,
-                                    onTap: () => ReportDetailPage.open(
-                                      context,
-                                      report,
-                                      isAdmin: isAdmin,
-                                    ),
-                                  );
-                                },
-                              ),
+                        child: Expanded(
+                          child: _buildReports(context, r, provider),
+                        ),
                       ),
                     ],
                   ),
@@ -108,21 +84,54 @@ class MyReportPage extends StatelessWidget {
     );
   }
 
-  Widget _buildEmpty(Responsive r, ReportFilter filter) {
+  Widget _buildReports(
+    BuildContext context,
+    Responsive r,
+    ReportProvider provider,
+  ) {
+    if (provider.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final error = provider.error;
+    if (error != null) {
+      return _buildMessage(r, Icons.cloud_off_outlined, error);
+    }
+    final reports = provider.filteredReports;
+    if (reports.isEmpty) {
+      return _buildMessage(
+        r,
+        Icons.inbox_outlined,
+        provider.filter.emptyMessage,
+      );
+    }
+
+    return ListView.separated(
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(r.pad, r.gapS / 2, r.pad, r.bottom),
+      itemCount: reports.length,
+      separatorBuilder: (_, __) => SizedBox(height: r.gap),
+      itemBuilder: (context, index) {
+        final report = reports[index];
+        return ReportCard(
+          report: report,
+          showReporter: isAdmin,
+          onTap: () => ReportDetailPage.open(context, report, isAdmin: isAdmin),
+        );
+      },
+    );
+  }
+
+  Widget _buildMessage(Responsive r, IconData icon, String text) {
     return Center(
       child: Padding(
         padding: EdgeInsets.all(r.pad),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.inbox_outlined,
-              size: r.icon * 2,
-              color: AppColors.muted,
-            ),
+            Icon(icon, size: r.icon * 2, color: AppColors.muted),
             SizedBox(height: r.gap),
             Text(
-              filter.emptyMessage,
+              text,
               textAlign: TextAlign.center,
               style: AppTextStyles.regular(
                 r.font(3.8),

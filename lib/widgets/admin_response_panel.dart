@@ -7,6 +7,7 @@ import '../utils/app_theme.dart';
 import '../utils/input_decoration.dart';
 import '../utils/responsive.dart';
 import 'section_label.dart';
+import '../repositories/report_repository.dart';
 
 class AdminResponsePanel extends StatefulWidget {
   const AdminResponsePanel({super.key, required this.report});
@@ -34,20 +35,29 @@ class _AdminResponsePanelState extends State<AdminResponsePanel> {
     );
   }
 
-  void _changeStatus(String status) {
-    context.read<ReportProvider>().updateStatus(widget.report, status);
-    // Kembali ke Terkirim menghapus tanggapan, kolomnya ikut dikosongkan.
-    if (status == ReportStatus.sent) _controller.clear();
+  Future<void> _changeStatus(String status) async {
+    try {
+      await context.read<ReportProvider>().updateStatus(widget.report, status);
+      if (!mounted) return;
+      // Kembali ke Terkirim menghapus tanggapan, kolomnya ikut dikosongkan.
+      if (status == ReportStatus.sent) _controller.clear();
+    } on ReportException catch (e) {
+      if (mounted) _showMessage(e.message);
+    }
   }
 
-  void _sendResponse() {
+  Future<void> _sendResponse() async {
     final text = _controller.text.trim();
     if (text.isEmpty) {
       _showMessage('Tanggapan tidak boleh kosong');
       return;
     }
-    context.read<ReportProvider>().respond(widget.report, text);
-    _showMessage('Tanggapan berhasil dikirim');
+    try {
+      await context.read<ReportProvider>().respond(widget.report, text);
+      if (mounted) _showMessage('Tanggapan berhasil dikirim');
+    } on ReportException catch (e) {
+      if (mounted) _showMessage(e.message);
+    }
   }
 
   @override

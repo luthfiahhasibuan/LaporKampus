@@ -1,32 +1,48 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'data/dummy_data.dart';
+import 'firebase_options.dart';
 import 'models/app_routes.dart';
 import 'providers/report_provider.dart';
+import 'repositories/auth_repository.dart';
 import 'utils/app_theme.dart';
-
-import 'package:firebase_core/firebase_core.dart';
-
-import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const LaporKampusApp());
+
+  // Pulihkan sesi login (Firebase menyimpannya sendiri di perangkat).
+  currentUser = await AuthRepository().restoreSession();
+
+  final user = currentUser;
+  final startRoute = user == null
+      ? AppRoutes.signIn
+      : (user.isAdmin ? AppRoutes.adminMain : AppRoutes.main);
+
+  runApp(LaporKampusApp(initialRoute: startRoute));
 }
 
 class LaporKampusApp extends StatelessWidget {
-  const LaporKampusApp({super.key});
+  const LaporKampusApp({super.key, required this.initialRoute});
+
+  final String initialRoute;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => ReportProvider(),
+      create: (_) {
+        final provider = ReportProvider();
+        final user = currentUser;
+        if (user != null) provider.start(user);
+        return provider;
+      },
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Lapor Kampus',
         theme: AppTheme.light,
-        initialRoute: AppRoutes.initial,
+        initialRoute: initialRoute,
         routes: AppRoutes.routes,
       ),
     );

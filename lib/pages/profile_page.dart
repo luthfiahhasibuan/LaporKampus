@@ -9,6 +9,10 @@ import '../widgets/app_scaffold.dart';
 import '../widgets/profile_info_tile.dart';
 import '../repositories/auth_repository.dart';
 
+import 'package:provider/provider.dart';
+
+import '../providers/report_provider.dart';
+
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
@@ -225,7 +229,7 @@ class ProfilePage extends StatelessWidget {
     );
 
     if (confirmed != true || !context.mounted) return;
-
+    context.read<ReportProvider>().stop();
     await AuthRepository().signOut();
     if (!context.mounted) return;
 

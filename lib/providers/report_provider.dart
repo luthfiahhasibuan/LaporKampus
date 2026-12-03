@@ -25,17 +25,20 @@ enum ReportFilter {
 }
 
 class ReportProvider extends ChangeNotifier {
-  final List<ReportData> _reports = [];
-  ReportFilter _filter = ReportFilter.all;
+  ReportProvider({ReportRepository? repository})
+    : _repository = repository ?? ReportRepository();
 
-  List<ReportData> get reports {
-    final user = currentUser;
-    if (user == null) return const <ReportData>[];
-    if (user.isAdmin) return List.unmodifiable(_reports);
-    return List.unmodifiable(
-      _reports.where((report) => report.reporter.nim == user.nim),
-    );
-  }
+  final ReportRepository _repository;
+  StreamSubscription<List<ReportData>>? _subscription;
+
+  List<ReportData> _reports = [];
+  ReportFilter _filter = ReportFilter.all;
+  bool _isLoading = false;
+  String? _error;
+
+  List<ReportData> get reports => List.unmodifiable(_reports);
+  bool get isLoading => _isLoading;
+  String? get error => _error;
 
   // Statistik (dipakai beranda dan dashboard admin)
   int get total => reports.length;
@@ -46,12 +49,12 @@ class ReportProvider extends ChangeNotifier {
   ReportFilter get filter => _filter;
 
   List<ReportData> get filteredReports =>
-      reports.where(_filter.matches).toList();
+      _reports.where(_filter.matches).toList();
 
   List<ReportData> get pendingReports =>
-      reports.where(ReportFilter.sent.matches).toList();
+      _reports.where(ReportFilter.sent.matches).toList();
 
-  int countOf(ReportFilter filter) => reports.where(filter.matches).length;
+  int countOf(ReportFilter filter) => _reports.where(filter.matches).length;
 
   void setFilter(ReportFilter filter) {
     if (filter == _filter) return;
@@ -59,24 +62,67 @@ class ReportProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addReport(ReportData report) {
-    _reports.insert(0, report);
+  void start(UserModel user) {
+    _subscription?.cancel();
+    _reports = [];
+    _filter = ReportFilter.all;
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    _subscription = _repository
+        .watchReports(user)
+        .listen(_onReports, onError: _onError);
+  }
+
+  void stop() {
+    _subscription?.cancel();
+    _subscription = null;
+    _reports = [];
+    _filter = ReportFilter.all;
+    _isLoading = false;
+    _error = null;
     notifyListeners();
   }
 
-  void updateStatus(ReportData report, String status) {
-    report.status = status;
-    if (status == ReportStatus.sent) {
-      report.response = null;
-      report.respondedAt = null;
-    }
+  void _onReports(List<ReportData> incoming) {
+    final existing = {for (final report in _reports) report.id: report};
+    _reports = [for (final item in incoming) _merge(existing[item.id], item)];
+    _isLoading = false;
+    _error = null;
     notifyListeners();
   }
 
-  void respond(ReportData report, String response) {
-    report.response = response.trim();
-    report.respondedAt = DateTime.now();
-    report.status = ReportStatus.responded;
+  ReportData _merge(ReportData? current, ReportData incoming) {
+    if (current == null) return incoming;
+    current
+      ..status = incoming.status
+      ..response = incoming.response
+      ..respondedAt = incoming.respondedAt;
+    return current;
+  }
+
+  void _onError(Object error) {
+    _isLoading = false;
+    _error = 'Gagal memuat laporan. Periksa koneksi internet.';
     notifyListeners();
+  }
+
+  Future<void> addReport(ReportData report, {Uint8List? imageBytes}) =>
+      _repository.addReport(report, imageBytes: imageBytes);
+
+  Future<void> updateStatus(ReportData report, String status) =>
+      _repository.updateStatus(report.id, status);
+
+  Future<void> respond(ReportData report, String response) =>
+      _repository.respond(report.id, response);
+
+  Future<Uint8List?> loadImage(String reportId) =>
+      _repository.fetchImage(reportId);
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
   }
 }

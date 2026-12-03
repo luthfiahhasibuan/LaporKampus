@@ -8,6 +8,10 @@ import '../widgets/auth_text_field.dart';
 import '../utils/responsive.dart';
 import '../repositories/auth_repository.dart';
 
+import 'package:provider/provider.dart';
+
+import '../providers/report_provider.dart';
+
 final _auth = AuthRepository();
 bool _loading = false;
 
@@ -41,8 +45,9 @@ class _SignInPageState extends State<SignInPage> {
       );
       currentUser = user;
       if (!mounted) return;
-
+      context.read<ReportProvider>().start(user);
       final destination = user.isAdmin ? AppRoutes.adminMain : AppRoutes.main;
+
       Navigator.pushNamedAndRemoveUntil(context, destination, (route) => false);
     } on AuthException catch (e) {
       if (!mounted) return;

@@ -17,6 +17,7 @@ import '../widgets/app_scaffold.dart';
 import '../widgets/gradient_card_header.dart';
 import '../widgets/section_label.dart';
 import '../utils/input_decoration.dart';
+import '../repositories/report_repository.dart';
 
 class ReportPage extends StatefulWidget {
   const ReportPage({super.key});
@@ -32,7 +33,8 @@ class _ReportPageState extends State<ReportPage> {
   final _picker = ImagePicker();
 
   static const List<String> _allowedExtensions = ['jpg', 'jpeg', 'png'];
-  static const int _maxImageBytes = 5 * 1024 * 1024; // 5 MB
+  static const int _maxImageBytes = 600 * 1024;
+  bool _sending = false;
 
   String _selectedCategory = 'Lainnya';
   XFile? _image;
@@ -84,7 +86,11 @@ class _ReportPageState extends State<ReportPage> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final file = await _picker.pickImage(source: source, imageQuality: 85);
+    final file = await _picker.pickImage(
+      source: source,
+      maxWidth: 1024,
+      imageQuality: 60,
+    );
     if (file == null) return; //batal
 
     final extension = file.name.split('.').last.toLowerCase();
@@ -96,7 +102,7 @@ class _ReportPageState extends State<ReportPage> {
       return;
     }
     if (bytes.length > _maxImageBytes) {
-      _showMessage('Ukuran foto maksimal 5MB');
+      _showMessage('Foto terlalu besar, pilih foto lain (maks. 600 KB)');
       return;
     }
 
@@ -131,7 +137,7 @@ class _ReportPageState extends State<ReportPage> {
     });
   }
 
-  void _submitReport() {
+  Future<void> _submitReport() async {
     final faculty = _facultyController.text.trim();
     final title = _titleController.text.trim();
     final description = _descriptionController.text.trim();
@@ -140,27 +146,28 @@ class _ReportPageState extends State<ReportPage> {
       _showMessage('Lokasi, fakultas/prodi, dan isi laporan wajib diisi!');
       return;
     }
-    // Validasi formulir.
-    if (title.isEmpty || description.isEmpty) {
-      _showMessage('Judul dan isi laporan wajib diisi!');
-      return;
+
+    setState(() => _sending = true);
+    try {
+      await context.read<ReportProvider>().addReport(
+        ReportData(
+          faculty: faculty,
+          title: title,
+          category: _selectedCategory,
+          description: description,
+          reporter: currentUser!,
+        ),
+        imageBytes: _imageBytes,
+      );
+      if (!mounted) return;
+      _showMessage('Laporan berhasil dikirim!', color: Colors.green);
+      Navigator.pop(context);
+    } on ReportException catch (e) {
+      if (!mounted) return;
+      _showMessage(e.message, color: AppColors.error);
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
-
-    context.read<ReportProvider>().addReport(
-      ReportData(
-        faculty: faculty,
-        title: title,
-        category: _selectedCategory,
-        description: description,
-        imagePath: _image?.path,
-        reporter: currentUser!,
-      ),
-    );
-
-    _showMessage('Laporan berhasil dikirim!', color: Colors.green);
-    _resetForm();
-
-    Navigator.pop(context);
   }
 
   Widget _label(Responsive r, IconData icon, String text) =>
@@ -346,7 +353,7 @@ class _ReportPageState extends State<ReportPage> {
               ),
               SizedBox(height: r.gapS),
               Text(
-                'Format: JPG/PNG. Maks. 5MB',
+                'Format: JPG/PNG. Maks. 600 KB',
                 style: AppTextStyles.regular(
                   r.font(3.6),
                   color: AppColors.textGrey,
@@ -415,17 +422,19 @@ class _ReportPageState extends State<ReportPage> {
         Expanded(
           flex: 2,
           child: ElevatedButton.icon(
-            onPressed: _submitReport,
-            icon: Icon(Icons.send, size: r.gap),
-            label: const Text('Kirim'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.white,
-              minimumSize: Size.fromHeight(r.button),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(r.radiusS),
-              ),
-            ),
+            onPressed: _sending ? null : _submitReport,
+            icon: _sending
+                ? SizedBox(
+                    width: r.gap,
+                    height: r.gap,
+                    child: CircularProgressIndicator(
+                      strokeWidth: r.stroke,
+                      color: AppColors.white,
+                    ),
+                  )
+                : Icon(Icons.send, size: r.gap),
+            label: Text(_sending ? 'Mengirim...' : 'Kirim'),
+            // style tetap
           ),
         ),
         SizedBox(width: r.gap),

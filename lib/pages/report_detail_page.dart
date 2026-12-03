@@ -117,8 +117,6 @@ class ReportDetailPage extends StatelessWidget {
   }
 
   Widget _buildBody(Responsive r) {
-    final imagePath = report.imagePath;
-
     return Padding(
       padding: EdgeInsets.all(r.pad),
       child: Column(
@@ -163,7 +161,7 @@ class ReportDetailPage extends StatelessWidget {
           ),
 
           // Foto lampiran (opsional)
-          if (imagePath != null) ...[
+          if (report.hasImage) ...[
             SizedBox(height: r.pad),
             const SectionLabel(
               icon: Icons.image_outlined,
@@ -171,7 +169,7 @@ class ReportDetailPage extends StatelessWidget {
             ),
             ClipRRect(
               borderRadius: BorderRadius.circular(r.radiusS),
-              child: ReportImage(path: imagePath, height: r.sp(50)),
+              child: ReportImage(reportId: report.id, height: r.sp(50)),
             ),
           ],
 
