@@ -44,6 +44,15 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
+  String? _validateNIM(String? value) {
+    final nim = value?.trim() ?? '';
+    if (nim.isEmpty) return 'NIM tidak boleh kosong';
+    if (!RegExp(r'^[0-9]{9}$').hasMatch(nim)) {
+      return 'NIM harus terdiri dari tepat 9 angka';
+    }
+    return null;
+  }
+
   String? _required(String? value, String message) =>
       (value == null || value.trim().isEmpty) ? message : null;
 
@@ -51,8 +60,8 @@ class _SignUpPageState extends State<SignUpPage> {
     final username = value?.trim() ?? '';
     if (username.isEmpty) return 'Username tidak boleh kosong';
     // Username dijadikan email internal, jadi karakternya dibatasi.
-    if (!RegExp(r'^[A-Za-z0-9._]{3,}$').hasMatch(username)) {
-      return 'Minimal 3 karakter: huruf, angka, titik, atau garis bawah';
+    if (!RegExp(r'^[A-Za-z]{3,}$').hasMatch(username)) {
+      return 'Minimal 3 karakter, hanya huruf A-Z dan a-z';
     }
     return null;
   }
@@ -177,7 +186,7 @@ class _SignUpPageState extends State<SignUpPage> {
           hint: 'Masukkan NIM kamu',
           icon: Icons.person_outline,
           keyboardType: TextInputType.number,
-          validator: (v) => _required(v, 'NIM tidak boleh kosong'),
+          validator: _validateNIM,
         ),
         AuthTextField(
           controller: _nameC,
