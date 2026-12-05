@@ -109,7 +109,7 @@ class MyReportPage extends StatelessWidget {
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(r.pad, r.gapS / 2, r.pad, r.bottom),
       itemCount: reports.length,
-      separatorBuilder: (_, __) => SizedBox(height: r.gap),
+      separatorBuilder: (_, _) => SizedBox(height: r.gap),
       itemBuilder: (context, index) {
         final report = reports[index];
         return ReportCard(

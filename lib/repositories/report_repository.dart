@@ -74,7 +74,7 @@ class ReportRepository {
       () => _reports.doc(id).update({
         'status': ReportStatus.responded,
         'response': response.trim(),
-        'respondedAt': Timestamp.now(),
+        'respondedAt': FieldValue.serverTimestamp(),
       }),
     );
   }
@@ -97,7 +97,7 @@ class ReportRepository {
     'description': report.description,
     'hasImage': hasImage,
     'status': report.status,
-    'createdAt': Timestamp.fromDate(report.createdAt),
+    'createdAt': FieldValue.serverTimestamp(),
     'reporter': {'uid': report.reporter.uid, ...report.reporter.toMap()},
   };
 

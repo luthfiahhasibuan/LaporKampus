@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../models/report_data.dart';
@@ -33,19 +35,7 @@ class RecentReportsCard extends StatelessWidget {
             title: 'Laporan Terbaru',
             subtitle: 'Ketuk laporan untuk melihat detail',
           ),
-          if (items.isEmpty)
-            _buildEmpty(r)
-          else ...[
-            _buildColumnTitles(r),
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0)
-                Divider(
-                  height: r.stroke,
-                  color: AppColors.muted.withValues(alpha: 0.4),
-                ),
-              _buildRow(r, items[i]),
-            ],
-          ],
+          if (items.isEmpty) _buildEmpty(r) else _buildTable(r, items),
         ],
       ),
     );
@@ -70,13 +60,50 @@ class RecentReportsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildColumnTitles(Responsive r) {
-    Text title(String text) =>
-        Text(text, style: AppTextStyles.bold(r.font(3.4)));
+  Widget _buildTable(Responsive r, List<ReportData> items) {
+    final widths = _ColumnWidths(r);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final requiredWidth = widths.total + (r.gap * 6);
+        final tableWidth = math
+            .max(constraints.maxWidth, requiredWidth)
+            .toDouble();
+
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: SizedBox(
+            width: tableWidth,
+            child: Column(
+              children: [
+                _buildColumnTitles(r, widths),
+
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: r.stroke,
+                      color: AppColors.muted.withValues(alpha: 0.4),
+                    ),
+                  _buildRow(r, widths, items[i]),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildColumnTitles(Responsive r, _ColumnWidths widths) {
+    Text title(String text) {
+      return Text(text, style: AppTextStyles.bold(r.font(3.4)));
+    }
 
     return Padding(
       padding: EdgeInsets.fromLTRB(r.gap, r.gap, r.gap, r.gapS),
       child: _RowLayout(
+        widths: widths,
         title: title('Lokasi'),
         category: title('Kategori'),
         status: title('Status'),
@@ -85,12 +112,13 @@ class RecentReportsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(Responsive r, ReportData report) {
+  Widget _buildRow(Responsive r, _ColumnWidths widths, ReportData report) {
     return InkWell(
       onTap: () => onReportTap(report),
       child: Padding(
         padding: EdgeInsets.all(r.gap),
         child: _RowLayout(
+          widths: widths,
           title: Text(
             report.title,
             maxLines: 2,
@@ -103,7 +131,11 @@ class RecentReportsCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.medium(r.font(3.2), color: AppColors.textGrey),
           ),
-          status: ReportStatusChip(status: report.status),
+          status: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: ReportStatusChip(status: report.status),
+          ),
           date: Text(
             formatDate(report.createdAt),
             style: AppTextStyles.regular(
@@ -117,14 +149,31 @@ class RecentReportsCard extends StatelessWidget {
   }
 }
 
+class _ColumnWidths {
+  _ColumnWidths(Responsive r)
+    : title = r.sp(42),
+      category = r.sp(28),
+      status = r.sp(45),
+      date = r.sp(30);
+
+  final double title;
+  final double category;
+  final double status;
+  final double date;
+
+  double get total => title + category + status + date;
+}
+
 class _RowLayout extends StatelessWidget {
   const _RowLayout({
+    required this.widths,
     required this.title,
     required this.category,
     required this.status,
     required this.date,
   });
 
+  final _ColumnWidths widths;
   final Widget title;
   final Widget category;
   final Widget status;
@@ -132,15 +181,21 @@ class _RowLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget left(Widget child) =>
-        Align(alignment: Alignment.centerLeft, child: child);
+    final gap = context.r.gap;
+
+    Widget cell(Widget child) {
+      return Padding(
+        padding: EdgeInsets.only(right: gap),
+        child: Align(alignment: Alignment.centerLeft, child: child),
+      );
+    }
 
     return Row(
       children: [
-        Expanded(flex: 2, child: left(title)),
-        Expanded(flex: 3, child: left(category)),
-        Expanded(flex: 4, child: left(status)),
-        Expanded(flex: 3, child: left(date)),
+        SizedBox(width: widths.title, child: cell(title)),
+        SizedBox(width: widths.category, child: cell(category)),
+        SizedBox(width: widths.status, child: cell(status)),
+        SizedBox(width: widths.date, child: cell(date)),
       ],
     );
   }

@@ -181,7 +181,7 @@ class ReportDetailPage extends StatelessWidget {
           else ...[
             const SectionLabel(
               icon: Icons.question_answer_outlined,
-              text: 'Tanggapan',
+              text: 'Tanggapan Administrator Kampus',
             ),
             _buildResponse(r),
           ],

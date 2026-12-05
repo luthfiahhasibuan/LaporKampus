@@ -40,6 +40,14 @@ class _ReportPageState extends State<ReportPage> {
   XFile? _image;
   Uint8List? _imageBytes;
 
+  String? _validatePhoto() {
+    if (_imageBytes == null) {
+      return 'Foto wajib diunggah';
+    }
+
+    return null;
+  }
+
   @override
   void dispose() {
     _facultyController.dispose();
@@ -126,27 +134,22 @@ class _ReportPageState extends State<ReportPage> {
     return '${(bytes / 1024).round()} KB';
   }
 
-  void _resetForm() {
-    setState(() {
-      _facultyController.clear();
-      _titleController.clear();
-      _descriptionController.clear();
-      _selectedCategory = 'Lainnya';
-      _image = null;
-      _imageBytes = null;
-    });
-  }
-
   Future<void> _submitReport() async {
     final faculty = _facultyController.text.trim();
     final title = _titleController.text.trim();
     final description = _descriptionController.text.trim();
+    final photoError = _validatePhoto();
 
     if (title.isEmpty || faculty.isEmpty || description.isEmpty) {
       _showMessage('Lokasi, fakultas/prodi, dan isi laporan wajib diisi!');
       return;
     }
 
+    if (photoError != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(photoError)));
+      return;
+    }
     setState(() => _sending = true);
     try {
       await context.read<ReportProvider>().addReport(
