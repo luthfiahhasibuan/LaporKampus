@@ -94,6 +94,8 @@ class AuthRepository {
       return await _loadProfile(firebaseUser.uid);
     } on AuthException {
       return null;
+    } on FirebaseException {
+      return null; // tanpa internet dan tanpa cache: arahkan ke sign in
     }
   }
 

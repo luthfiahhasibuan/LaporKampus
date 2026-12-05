@@ -40,6 +40,8 @@ dependencies:
   firebase_core: ^5.1.0
   firebase_auth: ^7.0.1
   cloud_firestore: ^7.1.0
+  flutter_native_splash: ^2.4.8
+  flutter_launcher_icons: ^0.14.4
 
 dev_dependencies:
   flutter_test:
@@ -51,11 +53,6 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-
-# For information on the generic Dart part of this file, see the
-# following page: https://dart.dev/tools/pub/pubspec
-
-# The following section is specific to Flutter packages.
 flutter:
 
   # The following line ensures that the Material Icons font is
@@ -77,6 +74,21 @@ flutter:
         weight: 600
       - asset: assets/fonts/Poppins-Bold.ttf
         weight: 700
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon_app.png"
+
+flutter_native_splash:
+  color: "#F0F4F1"                 
+  image: assets/splash_screen_icon.png
+  ios: false                        
+  web: false                        
+
+  android_12:
+    color: "#F0F4F1"
+    image: assets/splash_screen_icon.png
 
   # To add assets to your application, add an assets section, like this:
   # assts:
