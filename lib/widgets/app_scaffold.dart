@@ -26,7 +26,10 @@ class AppScaffold extends StatelessWidget {
       body: body,
       bottomNavigationBar: bottomNavigationBar,
       floatingActionButton: floatingActionButton,
-      floatingActionButtonLocation: floatingActionButtonLocation,
+
+      floatingActionButtonLocation:
+          floatingActionButtonLocation ??
+          FloatingActionButtonLocation.centerFloat,
     );
   }
 }
