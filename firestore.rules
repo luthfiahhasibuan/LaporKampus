@@ -1,0 +1,40 @@
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid))
+          .data.role == 'admin';
+    }
+
+    match /users/{uid} {
+      allow read: if request.auth != null &&
+          (request.auth.uid == uid || isAdmin());
+      allow create: if request.auth.uid == uid &&
+          request.resource.data.role == 'student';
+    }
+
+    match /nims/{nim} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null &&
+          request.resource.data.uid == request.auth.uid;
+    }
+
+    match /reports/{reportId} {
+      allow create: if request.auth != null &&
+          request.resource.data.reporter.uid == request.auth.uid &&
+          request.resource.data.status == 'Terkirim';
+      allow read: if request.auth != null &&
+          (resource.data.reporter.uid == request.auth.uid || isAdmin());
+      // Admin hanya boleh mengubah status dan tanggapan
+      allow update: if isAdmin() &&
+          request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'response', 'respondedAt']);
+}
+
+    match /reportImages/{reportId} {
+      allow create: if request.auth != null &&
+          request.resource.data.ownerUid == request.auth.uid;
+      allow read: if request.auth != null &&
+          (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+  }
+}
