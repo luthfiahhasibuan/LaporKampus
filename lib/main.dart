@@ -39,7 +39,7 @@ class LaporKampusApp extends StatelessWidget {
       create: (_) {
         final provider = ReportProvider();
         final user = currentUser;
-        if (user != null) provider.start(user); // pengguna hasil pemulihan sesi
+        if (user != null) provider.start(user);
         return provider;
       },
       child: MaterialApp(

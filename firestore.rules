@@ -9,7 +9,7 @@ service cloud.firestore {
       allow read: if request.auth != null &&
           (request.auth.uid == uid || isAdmin());
       allow create: if request.auth.uid == uid &&
-          request.resource.data.role == 'student';
+          request.resource.data.role == 'student'; //role yg dikrim harus bernilai student
     }
 
     match /nims/{nim} {
